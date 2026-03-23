@@ -1,0 +1,53 @@
+# =============================================================
+# RLTE-1 Configuration (TOML format)
+#
+# Paradigm difference vs original:
+#   Original: config defined as Python dicts in config/config.py
+#   Here:     config is a language-agnostic TOML data file
+#             loaded at runtime into an immutable mapping
+# =============================================================
+
+market_env = "noise"   # "noise", "flow", "strategic"
+
+[sim]
+dt         = 0.01      # time step in seconds
+t_end      = 150.0     # terminal time
+n_levels   = 5         # LOB snapshot depth
+warmup_steps = 50      # initial book population steps
+seed       = 42
+
+[noise]
+intensity   = 5.0      # Poisson arrival rate
+n_levels    = 10       # price levels for order placement
+limit_prob  = 0.6      # P(limit order)
+market_prob = 0.15     # P(market order)  (cancel = 1 - limit - market)
+volume_mean = 5.0
+volume_std  = 2.0
+volume_min  = 1.0
+volume_max  = 200.0
+
+[informed]
+direction  = 1         # +1 bullish, -1 bearish
+aggression = 0.5       # P(market vs limit)
+time_delta = 0.5       # seconds between actions
+volume     = 2.0
+
+[execution]
+target_volume   = 20.0
+time_delta      = 0.5   # seconds between RL decisions
+n_action_levels = 5     # discrete action space size
+
+[book]
+tick_size  = 1.0
+base_price = 50.0
+n_ticks    = 200        # price grid size
+max_queue  = 500        # max orders per price level
+
+[reinforce]
+total_episodes = 5000
+gamma          = 0.99
+lr_policy      = 0.001
+lr_baseline    = 0.001
+hidden_dim     = 64
+log_freq       = 100
+save_freq      = 1000
