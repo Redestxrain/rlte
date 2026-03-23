@@ -41,7 +41,7 @@ FILL_MODIFIED = 4
 ORDER_DTYPE = np.dtype([
     ('kind',     np.int8),
     ('side',     np.int8),
-    ('agent_id', 'U16'),       # unicode string, max 16 chars
+    ('agent_id', 'U16'),
     ('time',     np.float64),
     ('price',    np.float64),
     ('volume',   np.float64),
@@ -67,41 +67,35 @@ FILL_DTYPE = np.dtype([
 # ------------------------------------------------------------------
 
 def create_buffer(dtype: np.dtype, capacity: int = 4096) -> dict:
-    """Create a pre-allocated structured array buffer.
-
-    Returns dict with 'data' (the array) and 'n' (current count).
-    This replaces creating individual Order/Fill objects — we just
-    write into the next row.
-    """
-    # TODO:
-    #   return {'data': np.zeros(capacity, dtype=dtype), 'n': 0, 'cap': capacity}
-    raise NotImplementedError("TODO")
+    """Create a pre-allocated structured array buffer."""
+    return {'data': np.zeros(capacity, dtype=dtype), 'n': 0, 'cap': capacity}
 
 
 def buf_append(buf: dict, **fields) -> int:
     """Write one row into the buffer. Return the row index.
-
-    Usage:
-        idx = buf_append(order_buf, kind=LIMIT, side=BID, price=100.0, ...)
-
     Grows the buffer (2x) if full.
     """
-    # TODO:
-    #   idx = buf['n']
-    #   if idx >= buf['cap']:
-    #       buf['data'] = np.resize(buf['data'], buf['cap'] * 2)
-    #       buf['cap'] *= 2
-    #   for k, v in fields.items():
-    #       buf['data'][idx][k] = v
-    #   buf['n'] += 1
-    #   return idx
-    raise NotImplementedError("TODO")
+    idx = buf['n']
+    if idx >= buf['cap']:
+        new_cap = buf['cap'] * 2
+        new_data = np.zeros(new_cap, dtype=buf['data'].dtype)
+        new_data[:buf['cap']] = buf['data']
+        buf['data'] = new_data
+        buf['cap'] = new_cap
+    for k, v in fields.items():
+        buf['data'][idx][k] = v
+    buf['n'] += 1
+    return idx
 
 
 def buf_slice(buf: dict) -> np.ndarray:
     """Return a view of the filled portion of the buffer."""
-    # TODO: return buf['data'][:buf['n']]
-    raise NotImplementedError("TODO")
+    return buf['data'][:buf['n']]
+
+
+def buf_reset(buf: dict):
+    """Reset buffer write pointer to 0."""
+    buf['n'] = 0
 
 
 # ------------------------------------------------------------------
@@ -111,33 +105,32 @@ def buf_slice(buf: dict) -> np.ndarray:
 def make_limit(buf: dict, agent_id: str, side: int, price: float,
                volume: float, time: float) -> int:
     """Append a LIMIT order to the buffer. Return row index."""
-    # TODO: buf_append(buf, kind=LIMIT, side=side, agent_id=agent_id,
-    #                  price=price, volume=volume, time=time, order_id=-1)
-    raise NotImplementedError("TODO")
+    return buf_append(buf, kind=LIMIT, side=side, agent_id=agent_id,
+                      price=price, volume=volume, time=time, order_id=-1)
 
 
 def make_market(buf: dict, agent_id: str, side: int,
                 volume: float, time: float) -> int:
     """Append a MARKET order to the buffer."""
-    # TODO
-    raise NotImplementedError("TODO")
+    return buf_append(buf, kind=MARKET, side=side, agent_id=agent_id,
+                      price=0.0, volume=volume, time=time, order_id=-1)
 
 
 def make_cancel(buf: dict, agent_id: str, order_id: int, time: float) -> int:
-    """Append a CANCEL order to the buffer."""
-    # TODO
-    raise NotImplementedError("TODO")
+    """Cancel a specific order by id."""
+    return buf_append(buf, kind=CANCEL, side=0, agent_id=agent_id,
+                      price=0.0, volume=0.0, time=time, order_id=order_id)
 
 
 def make_cancel_level(buf: dict, agent_id: str, side: int, price: float,
                       volume: float, time: float) -> int:
-    """Append a CANCEL_LEVEL order to the buffer."""
-    # TODO
-    raise NotImplementedError("TODO")
+    """Cancel volume at a price level (LIFO)."""
+    return buf_append(buf, kind=CANCEL_LEVEL, side=side, agent_id=agent_id,
+                      price=price, volume=volume, time=time, order_id=-1)
 
 
 def make_modify(buf: dict, agent_id: str, order_id: int,
                 new_volume: float, time: float) -> int:
-    """Append a MODIFY order to the buffer."""
-    # TODO
-    raise NotImplementedError("TODO")
+    """Reduce volume of an existing order."""
+    return buf_append(buf, kind=MODIFY, side=0, agent_id=agent_id,
+                      price=0.0, volume=new_volume, time=time, order_id=order_id)
